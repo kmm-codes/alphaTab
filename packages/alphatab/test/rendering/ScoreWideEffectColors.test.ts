@@ -221,9 +221,9 @@ describe('ScoreWideEffectColors', () => {
             Logger.info('#1072', `${layout.name}: lyric ${lyric.map(d => d.fill)}, dynamics ${dynamics.map(d => d.fill)}`);
             expect(lyric.length).toBe(1);
             expect(isMuted(lyric[0])).toBe(true);
-            // The importer hangs the "p" on the first beat of both staves: the treble's follows its
-            // muted beat, the bass's stays in its own voice colour.
-            expect(dynamics.length).toBe(2);
+            // The "p" is given for staff 1 and stands there once (PlayMorePiano #1136; up to
+            // 1.9.0-pmp.13 the importer hung it on the bass too): it follows its muted beat.
+            expect(dynamics.length).toBe(1);
             expect(dynamics.filter(isMuted).length).toBe(1);
         });
 

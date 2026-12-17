@@ -129,6 +129,16 @@ export class RenderStylesheet {
     public hideDynamics: boolean = false;
 
     /**
+     * Whether a dynamics mark is drawn only on beats the source marks ({@link Beat.explicitDynamics}),
+     * instead of on the first beat of a staff and wherever the dynamics value changes.
+     * @remarks
+     * Set by importers whose format writes a mark only where the music names one (MusicXML), and
+     * whose dynamics value carries on to beats and staves without a mark of their own. Formats
+     * that store a dynamic on every beat (Guitar Pro) leave it off.
+     */
+    public hideImplicitDynamics: boolean = false;
+
+    /**
      * The mode in which brackets and braces are drawn.
      */
     public bracketExtendMode: BracketExtendMode = BracketExtendMode.GroupStaves;

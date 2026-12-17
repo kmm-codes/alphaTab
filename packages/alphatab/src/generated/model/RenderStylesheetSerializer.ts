@@ -31,6 +31,7 @@ export class RenderStylesheetSerializer {
         }
         const o = new Map<string, unknown>();
         o.set("hidedynamics", obj.hideDynamics);
+        o.set("hideimplicitdynamics", obj.hideImplicitDynamics);
         o.set("bracketextendmode", obj.bracketExtendMode as number);
         o.set("usesystemsignseparator", obj.useSystemSignSeparator);
         o.set("globaldisplaytuning", obj.globalDisplayTuning);
@@ -80,6 +81,9 @@ export class RenderStylesheetSerializer {
         switch (property) {
             case "hidedynamics":
                 obj.hideDynamics = v! as boolean;
+                return true;
+            case "hideimplicitdynamics":
+                obj.hideImplicitDynamics = v! as boolean;
                 return true;
             case "bracketextendmode":
                 obj.bracketExtendMode = JsonHelper.parseEnum<BracketExtendMode>(v, BracketExtendMode)!;

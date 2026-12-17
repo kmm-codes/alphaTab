@@ -60,6 +60,14 @@ class StaffContext {
     public slideOrigins: Map<string, Note> = new Map<string, Note>();
     public transpose: number = 0;
     public isExplicitlyBeamed = false;
+    /**
+     * A dynamics mark given for this staff that no sounding beat carries yet (PlayMorePiano #1136).
+     */
+    public pendingDynamicsMark: DynamicValue | null = null;
+    /**
+     * The open wedge of this staff; a wedge belongs to the staff its direction names.
+     */
+    public crescendo: CrescendoType | null = null;
 
     constructor() {
         this.tieStarts = new Set<Note>();
@@ -1350,7 +1358,6 @@ export class MusicXmlImporter extends ScoreImporter {
 
     private _nextBeatAutomations: Automation[] | null = null;
     private _nextBeatChord: Chord | null = null;
-    private _nextBeatCrescendo: CrescendoType | null = null;
     private _nextBeatLetRing: boolean = false;
     private _nextBeatPalmMute: boolean = false;
     private _nextBeatOttavia: Ottavia | null = null;
@@ -2118,24 +2125,29 @@ export class MusicXmlImporter extends ScoreImporter {
                     break;
                 // case 'symbol': Not supported
                 case 'wedge':
+                    // the wedge belongs to the staff the direction names, not to every staff of the part
                     switch (direction.getAttribute('type')) {
                         case 'crescendo':
-                            this._nextBeatCrescendo = CrescendoType.Crescendo;
+                            this._getStaffContext(staff!).crescendo = CrescendoType.Crescendo;
                             break;
                         case 'diminuendo':
-                            this._nextBeatCrescendo = CrescendoType.Decrescendo;
+                            this._getStaffContext(staff!).crescendo = CrescendoType.Decrescendo;
                             break;
                         // case 'continue': Ignore
                         case 'stop':
-                            this._nextBeatCrescendo = null;
+                            this._getStaffContext(staff!).crescendo = null;
                             break;
                     }
                     break;
                 case 'dynamics':
                     const newDynamics = this._parseDynamics(direction);
                     if (newDynamics !== null) {
+                        // the level carries on for all staves (sound), the mark stands once,
+                        // on the next sounding beat of the staff the direction names
                         this._currentDynamics = newDynamics;
+                        this._getStaffContext(staff!).pendingDynamicsMark = newDynamics;
                         this._score.stylesheet.hideDynamics = false;
+                        this._score.stylesheet.hideImplicitDynamics = true;
                     }
                     break;
                 case 'dashes':
@@ -2549,6 +2561,14 @@ export class MusicXmlImporter extends ScoreImporter {
             }
             newBeat.isEmpty = false;
             newBeat.dynamics = this._currentDynamics;
+            const staffContext = this._getStaffContext(staff);
+            const dynamicsMark = staffContext.pendingDynamicsMark;
+            if (note !== null && dynamicsMark !== null) {
+                // the first sounding beat after a mark for this staff carries it; a rest cannot
+                newBeat.dynamics = dynamicsMark;
+                newBeat.explicitDynamics = true;
+                staffContext.pendingDynamicsMark = null;
+            }
             if (this._isBeatSlash) {
                 newBeat.slashed = true;
             }
@@ -2570,8 +2590,8 @@ export class MusicXmlImporter extends ScoreImporter {
                 }
             }
 
-            const crescendo = this._nextBeatCrescendo;
-            // Don't reset until 'stop' this._nextBeatCrescendo = null;
+            const crescendo = staffContext.crescendo;
+            // Don't reset until 'stop'
             if (crescendo !== null) {
                 newBeat.crescendo = crescendo;
             }
@@ -3372,6 +3392,11 @@ export class MusicXmlImporter extends ScoreImporter {
                     if (dynamics !== null) {
                         beat.dynamics = dynamics;
                         this._currentDynamics = dynamics;
+                        if (beat.isRest) {
+                            this._getStaffContext(beat.voice.bar.staff).pendingDynamicsMark = dynamics;
+                        } else {
+                            beat.explicitDynamics = true;
+                        }
                     }
                     break;
                 case 'fermata':

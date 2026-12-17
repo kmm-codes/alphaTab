@@ -28,13 +28,15 @@ export class DynamicsEffectInfo extends EffectInfo {
     }
 
     private _internalShouldCreateGlyph(beat: Beat): boolean {
-        if (
-            beat.voice.bar.staff.track.score.stylesheet.hideDynamics ||
-            beat.isEmpty ||
-            beat.voice.isEmpty ||
-            beat.isRest
-        ) {
+        const stylesheet = beat.voice.bar.staff.track.score.stylesheet;
+        if (stylesheet.hideDynamics || beat.isEmpty || beat.voice.isEmpty || beat.isRest) {
             return false;
+        }
+
+        // The source marks where a dynamic stands (MusicXML): draw exactly those marks, never the
+        // model's default on the first beat nor a level another staff's mark carried over.
+        if (stylesheet.hideImplicitDynamics) {
+            return beat.explicitDynamics;
         }
 
         const previousBeat = this._getPreviousDynamicsBeat(beat);

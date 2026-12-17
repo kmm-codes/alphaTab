@@ -672,6 +672,14 @@ export class Beat {
     public dynamics: DynamicValue = DynamicValue.F;
 
     /**
+     * Gets or sets whether the source places a dynamics mark on this beat, as opposed to the beat
+     * only carrying on the {@link dynamics} of the beats before it (or of another staff).
+     * @remarks
+     * Only consulted when {@link RenderStylesheet.hideImplicitDynamics} is set.
+     */
+    public explicitDynamics: boolean = false;
+
+    /**
      * Gets or sets a value indicating whether the beam direction should be inverted.
      */
     public invertBeamDirection: boolean = false;
