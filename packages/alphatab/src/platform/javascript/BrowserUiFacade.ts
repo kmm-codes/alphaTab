@@ -672,6 +672,8 @@ export class BrowserUiFacade implements IUiFacade<unknown> {
                 }
                 canvasElement.removeChild(canvasElement.lastElementChild!);
             }
+            // the next render starts over, also when it comes before initialRender listens to preRender
+            this._totalResultCount = 0;
         } else {
             let placeholder: ResultPlaceholder;
             if (this._totalResultCount < canvasElement.childElementCount) {
