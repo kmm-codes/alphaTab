@@ -6,6 +6,7 @@ import type { Note } from '@coderline/alphatab/model/Note';
 import { SimileMark } from '@coderline/alphatab/model/SimileMark';
 import { type Voice, VoiceSubElement } from '@coderline/alphatab/model/Voice';
 import { CanvasHelper, type ICanvas } from '@coderline/alphatab/platform/ICanvas';
+import { LayoutMode } from '@coderline/alphatab/LayoutMode';
 import type { RenderingResources } from '@coderline/alphatab/RenderingResources';
 import { BeatXPosition } from '@coderline/alphatab/rendering/BeatXPosition';
 import { EffectBandContainer } from '@coderline/alphatab/rendering/EffectBandContainer';
@@ -820,9 +821,12 @@ export class BarRendererBase {
         this.staff!.registerStaffTop(0);
 
         this.voiceContainer.x = this._preBeatGlyphs.x + this._preBeatGlyphs.width;
-        this._postBeatGlyphs.x = Math.floor(this.voiceContainer.x + this.voiceContainer.width);
-
-        this.width = Math.ceil(this._postBeatGlyphs.x + this._postBeatGlyphs.width);
+        // Ein Bogen kann nach dem Satz die Höhe ändern. Im Band liegt der nächste Taktkopf
+        // schon in der letzten Feder. Deren Ende ist deshalb nicht die Taktgrenze.
+        if (!this.isFinalized || this.settings.display.layoutMode !== LayoutMode.Horizontal) {
+            this._postBeatGlyphs.x = Math.floor(this.voiceContainer.x + this.voiceContainer.width);
+            this.width = Math.ceil(this._postBeatGlyphs.x + this._postBeatGlyphs.width);
+        }
 
         this.height = Math.ceil(this.height);
 

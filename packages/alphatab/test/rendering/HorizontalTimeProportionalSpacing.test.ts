@@ -75,6 +75,31 @@ class Measurement {
  * piece as over another.
  */
 describe('HorizontalTimeProportionalSpacing', () => {
+    it('keeps both bar lines at the next bar when a slur raises only the treble staff', async () => {
+        await VisualTestHelper.prepareAlphaSkia();
+        const settings = new Settings();
+        VisualTestHelper.prepareSettingsForTest(settings);
+        settings.display.layoutMode = LayoutMode.Horizontal;
+        settings.display.spacingRatio = 2;
+        settings.display.stretchForce = 1;
+        const score = ScoreLoader.loadAlphaTex(
+            '\\track "pno." \\staff{score} \\tuning piano \\instrument acousticgrandpiano ' +
+                ':4 C6{slur top} D6 E6 F6{slur top} | :1 C5 |' +
+                '\\staff{score} \\tuning piano \\clef F4 :2 C3 G3 | :1 C3 |',
+            settings
+        );
+        const renderer = new ScoreRenderer(settings);
+        renderer.width = 888;
+        renderer.renderScore(score, [0]);
+        const staves = score.tracks[0].staves;
+        expect(staves.length).toBe(2);
+        for (const staff of staves) {
+            const bar = renderer.layout!.getRendererForBar('score', staff.bars[0])!;
+            const next = renderer.layout!.getRendererForBar('score', staff.bars[1])!;
+            expect(bar.x + bar.postBeatGlyphsStart + bar.postBeatGlyphsWidth).toBeCloseTo(next.x, 5);
+        }
+    });
+
     async function measure(tex: string, spacingRatio: number = 2, stretchForce: number = -1): Promise<Measurement> {
         await VisualTestHelper.prepareAlphaSkia();
         const settings = new Settings();

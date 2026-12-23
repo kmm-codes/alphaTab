@@ -2,8 +2,8 @@
   <PropertyGroup>
     <DebugType>portable</DebugType>
     <DebugSymbols>true</DebugSymbols>
-    <Version>1.9.0-pmp.15</Version>
-    <AssemblyVersion>1.9.0.15</AssemblyVersion>
+    <Version>1.9.0-pmp.16</Version>
+    <AssemblyVersion>1.9.0.16</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Authors>Danielku15</Authors>
     <Company>CoderLine</Company>

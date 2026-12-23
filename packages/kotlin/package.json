@@ -1,6 +1,6 @@
 {
     "name": "@coderline/alphatab-kotlin",
-    "version": "1.9.0-pmp.15",
+    "version": "1.9.0-pmp.16",
     "description": "The Kotlin target of alphaTab.",
     "private": true,
     "type": "module",
