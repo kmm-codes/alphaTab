@@ -148,9 +148,12 @@ export class AccidentalHelper {
             const spelling = ModelUtils.resolveSpelling(this._bar.keySignature, noteValue, accidentalMode);
             steps = AccidentalHelper.calculateNoteSteps(this._bar.clef, spelling);
 
-            const currentAccidentalOffset = this._registeredAccidentals.has(steps)
+            let currentAccidentalOffset = this._registeredAccidentals.has(steps)
                 ? this._registeredAccidentals.get(steps)!
                 : null;
+            if (note && this._bar.isMultiVoice) {
+                currentAccidentalOffset = this._getOffsetBefore(note, steps);
+            }
 
             accidentalToSet = ModelUtils.computeAccidentalForSpelling(
                 this._bar.keySignature,
@@ -160,7 +163,6 @@ export class AccidentalHelper {
                 currentAccidentalOffset
             );
 
-            let skipAccidental = false;
             switch (accidentalToSet) {
                 case AccidentalType.NaturalQuarterNoteUp:
                 case AccidentalType.SharpQuarterNoteUp:
@@ -168,24 +170,7 @@ export class AccidentalHelper {
                     // quarter notes are always set and not compared with steps
                     break;
                 default:
-                    // Issue #472: Tied notes across bars do not show the accidentals but also
-                    // do not register them.
-                    // https://ultimatemusictheory.com/tied-notes-with-accidentals/
-                    if (note && note.isTieDestination && note.beat.index === 0) {
-                        // candidate for skip, check further if start note is on the same steps
-                        const tieOriginBarRenderer = this._barRenderer.scoreRenderer.layout?.getRendererForBar(
-                            this._barRenderer.staff!.staffId,
-                            note.tieOrigin!.beat.voice.bar
-                        ) as ScoreBarRenderer | null;
-                        if (tieOriginBarRenderer && tieOriginBarRenderer.staff === this._barRenderer.staff) {
-                            const tieOriginSteps = tieOriginBarRenderer.accidentalHelper.getNoteSteps(note.tieOrigin!);
-                            if (tieOriginSteps === steps) {
-                                skipAccidental = true;
-                            }
-                        }
-                    }
-
-                    if (skipAccidental) {
+                    if (note && this._isTiedOver(note, steps)) {
                         accidentalToSet = AccidentalType.None;
                     }
                     break;
@@ -219,6 +204,72 @@ export class AccidentalHelper {
         }
 
         return accidentalToSet;
+    }
+
+    /**
+     * Issue #472: Tied notes across bars do not show the accidentals but also
+     * do not register them.
+     * https://ultimatemusictheory.com/tied-notes-with-accidentals/
+     */
+    private _isTiedOver(note: Note, steps: number): boolean {
+        if (!note.isTieDestination || note.beat.index !== 0) {
+            return false;
+        }
+        // candidate for skip, check further if start note is on the same steps
+        const tieOriginBarRenderer = this._barRenderer.scoreRenderer.layout?.getRendererForBar(
+            this._barRenderer.staff!.staffId,
+            note.tieOrigin!.beat.voice.bar
+        ) as ScoreBarRenderer | null;
+        if (!tieOriginBarRenderer || tieOriginBarRenderer.staff !== this._barRenderer.staff) {
+            return false;
+        }
+        return tieOriginBarRenderer.accidentalHelper.getNoteSteps(note.tieOrigin!) === steps;
+    }
+
+    /**
+     * An accidental holds in all voices of the staff, but the voices are laid out one after the other. With more
+     * than one voice the offset in effect is therefore the one of the last note which sounds before on these steps.
+     */
+    private _getOffsetBefore(note: Note, steps: number): number | null {
+        const start = note.beat.displayStart;
+        let last: Note | null = null;
+        for (const voice of this._bar.voices) {
+            for (const beat of voice.beats) {
+                if (
+                    beat.displayStart > start ||
+                    (beat.displayStart === start && voice.index > note.beat.voice.index) ||
+                    (voice === note.beat.voice && beat.index > note.beat.index)
+                ) {
+                    break;
+                }
+                if (last && beat.displayStart < last.beat.displayStart) {
+                    continue;
+                }
+                for (const n of beat.notes) {
+                    if (n === note) {
+                        break;
+                    }
+                    if (
+                        n.isVisible &&
+                        !n.isPercussion &&
+                        !n.hasQuarterToneOffset &&
+                        n.accidentalMode !== NoteAccidentalMode.ForceNone &&
+                        AccidentalHelper.computeStepsWithoutAccidentals(this._bar, n) === steps &&
+                        !this._isTiedOver(n, steps)
+                    ) {
+                        last = n;
+                    }
+                }
+            }
+        }
+        if (!last) {
+            return null;
+        }
+        return ModelUtils.resolveSpelling(
+            this._bar.keySignature,
+            AccidentalHelper.getNoteValue(last),
+            last.accidentalMode
+        ).accidentalOffset;
     }
 
     private _registerSteps(relatedBeat: Beat, steps: number, note: Note | null) {

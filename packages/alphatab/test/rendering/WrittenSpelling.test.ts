@@ -120,4 +120,13 @@ ${bars.map((notes, i) => `<measure number="${i + 1}">${i === 0 ? attributes : ''
         const second = [quarter('F', 1, 4, '', 'stop'), quarter('G', 0, 4), quarter('G', 0, 4), quarter('G', 0, 4)];
         expect(await engrave(piece(-2, [first, second]), 2)).toEqual({ heads: 'G G G F F G G G', accidentals: '#' });
     });
+
+    it('lets a sign hold across the voices in the order the notes sound', async () => {
+        const upper = [quarter('C', 0, 5), quarter('C', 0, 5), quarter('F', 0, 4), quarter('F', 0, 4)];
+        const lower = [quarter('F', 1, 4), quarter('D', 0, 4), quarter('D', 0, 4), quarter('D', 0, 4)].map(note =>
+            note.replace('<voice>1', '<voice>2')
+        );
+        const bar = [...upper, '<backup><duration>4</duration></backup>', ...lower];
+        expect((await engrave(piece(0, [bar]))).accidentals).toBe('# n');
+    });
 });
