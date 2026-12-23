@@ -3935,6 +3935,18 @@ export class MusicXmlImporter extends ScoreImporter {
         return note;
     }
 
+    /**
+     * The written pitch decides on which line a note stands, also where the file prints no accidental of its own.
+     * Whether a sign is drawn is still up to the renderer: a spelling that is already in effect does not repeat it.
+     */
+    private static readonly _spellingByAlter: Map<number, NoteAccidentalMode> = new Map<number, NoteAccidentalMode>([
+        [-2, NoteAccidentalMode.ForceDoubleFlat],
+        [-1, NoteAccidentalMode.ForceFlat],
+        [0, NoteAccidentalMode.ForceNatural],
+        [1, NoteAccidentalMode.ForceSharp],
+        [2, NoteAccidentalMode.ForceDoubleSharp]
+    ]);
+
     private _parsePitch(element: XmlNode): Note {
         let step: string = '';
         let semitones: number = 0;
@@ -3963,6 +3975,9 @@ export class MusicXmlImporter extends ScoreImporter {
 
         note.octave = (value / 12) | 0;
         note.tone = value - note.octave * 12;
+        if (MusicXmlImporter._spellingByAlter.has(semitones)) {
+            note.accidentalMode = MusicXmlImporter._spellingByAlter.get(semitones)!;
+        }
 
         return note;
     }
