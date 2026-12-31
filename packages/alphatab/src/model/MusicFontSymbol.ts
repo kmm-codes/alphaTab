@@ -149,8 +149,12 @@ export enum MusicFontSymbol {
     NoteQuarterUp = 0xe1d5,
     Note8thUp = 0xe1d7,
 
+    MetNoteWhole = 0xeca2,
+    MetNoteHalfUp = 0xeca3,
     MetNoteQuarterUp = 0xeca5,
     MetNote8thUp = 0xeca7,
+    MetNote16thUp = 0xeca9,
+    MetNote32ndUp = 0xecab,
     MetAugmentationDot = 0xecb7,
     ArrowheadBlackUp = 0xeb78,
     ArrowheadBlackDown = 0xeb7c,

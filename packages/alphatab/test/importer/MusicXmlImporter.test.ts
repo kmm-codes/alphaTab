@@ -45,11 +45,12 @@ describe('MusicXmlImporterTests', () => {
             'test-data/musicxml3/first-bar-tempo.musicxml'
         );
 
-        expect(score.tempo).toBe(60);
+        // dotted quarter = 60
+        expect(score.tempo).toBe(90);
         expect(score.masterBars[0].tempoAutomations.length).toBe(1);
-        expect(score.masterBars[0].tempoAutomations[0]?.value).toBe(60);
+        expect(score.masterBars[0].tempoAutomations[0]?.value).toBe(90);
         expect(score.masterBars[1].tempoAutomations.length).toBe(1);
-        expect(score.masterBars[1].tempoAutomations[0].value).toBe(60);
+        expect(score.masterBars[1].tempoAutomations[0].value).toBe(90);
     });
     it('tie-destination', async () => {
         let score: Score = await MusicXmlImporterTestHelper.testReferenceFile(

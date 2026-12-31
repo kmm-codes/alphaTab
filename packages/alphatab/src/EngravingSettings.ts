@@ -1316,13 +1316,29 @@ export class EngravingSettings {
                     bBoxNE: [0.4, 0.2],
                     bBoxSW: [0, -0.2]
                 },
+                metNote16thUp: {
+                    bBoxNE: [2.084, 2.8],
+                    bBoxSW: [0, -0.564]
+                },
+                metNote32ndUp: {
+                    bBoxNE: [2.152, 3.692],
+                    bBoxSW: [0, -0.564]
+                },
                 metNote8thUp: {
                     bBoxNE: [2.132, 2.784],
+                    bBoxSW: [0, -0.564]
+                },
+                metNoteHalfUp: {
+                    bBoxNE: [1.364, 2.752],
                     bBoxSW: [0, -0.564]
                 },
                 metNoteQuarterUp: {
                     bBoxNE: [1.328, 2.752],
                     bBoxSW: [0, -0.564]
+                },
+                metNoteWhole: {
+                    bBoxNE: [1.836, 0.592],
+                    bBoxSW: [0, -0.5]
                 },
                 note8thUp: {
                     bBoxNE: [2.264, 3.492],

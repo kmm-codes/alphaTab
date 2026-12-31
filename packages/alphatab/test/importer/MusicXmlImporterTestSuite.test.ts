@@ -351,11 +351,12 @@ describe('MusicXmlImporterTestSuiteTests', () => {
 
     it('31c-MetronomeMarks', async () => {
         await MusicXmlImporterTestHelper.testReferenceFile('test-data/musicxml-testsuite/31c-MetronomeMarks.xml');
-        // only classical BPM tempo changes supported (no dots, brackets or combined annotations)
+        // only classical BPM tempo changes supported (no brackets or combined annotations)
     });
 
     it('31d-Directions-Compounds', async () => {
         await MusicXmlImporterTestHelper.testReferenceFile('test-data/musicxml-testsuite/31d-Directions-Compounds.xml');
+        // no tempo mark counting in longs
     });
 
     it('32a-Notations', async () => {

@@ -6,8 +6,10 @@
 import { Automation } from "@coderline/alphatab/model/Automation";
 import { JsonHelper } from "@coderline/alphatab/io/JsonHelper";
 import { SyncPointDataSerializer } from "@coderline/alphatab/generated/model/SyncPointDataSerializer";
+import { PrintedTempoSerializer } from "@coderline/alphatab/generated/model/PrintedTempoSerializer";
 import { AutomationType } from "@coderline/alphatab/model/Automation";
 import { SyncPointData } from "@coderline/alphatab/model/Automation";
+import { PrintedTempo } from "@coderline/alphatab/model/Automation";
 /**
  * @internal
  */
@@ -32,6 +34,9 @@ export class AutomationSerializer {
         o.set("ratioposition", obj.ratioPosition);
         o.set("text", obj.text);
         o.set("isvisible", obj.isVisible);
+        if (obj.printedTempo) {
+            o.set("printedtempo", PrintedTempoSerializer.toJson(obj.printedTempo));
+        }
         return o;
     }
     public static setProperty(obj: Automation, property: string, v: unknown): boolean {
@@ -62,6 +67,15 @@ export class AutomationSerializer {
                 return true;
             case "isvisible":
                 obj.isVisible = v! as boolean;
+                return true;
+            case "printedtempo":
+                if (v) {
+                    obj.printedTempo = new PrintedTempo();
+                    PrintedTempoSerializer.fromJson(obj.printedTempo, v);
+                }
+                else {
+                    obj.printedTempo = undefined;
+                }
                 return true;
         }
         return false;

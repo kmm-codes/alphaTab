@@ -1,6 +1,12 @@
 export { AccentuationType } from '@coderline/alphatab/model/AccentuationType';
 export { AccidentalType } from '@coderline/alphatab/model/AccidentalType';
-export { AutomationType, Automation, SyncPointData, type FlatSyncPoint } from '@coderline/alphatab/model/Automation';
+export {
+    AutomationType,
+    Automation,
+    PrintedTempo,
+    SyncPointData,
+    type FlatSyncPoint
+} from '@coderline/alphatab/model/Automation';
 export {
     Bar,
     SustainPedalMarkerType,

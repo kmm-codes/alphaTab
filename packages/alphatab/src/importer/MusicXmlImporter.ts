@@ -4,7 +4,7 @@ import { IOHelper } from '@coderline/alphatab/io/IOHelper';
 import { Logger } from '@coderline/alphatab/Logger';
 import { MidiUtils } from '@coderline/alphatab/midi/MidiUtils';
 import { AccentuationType } from '@coderline/alphatab/model/AccentuationType';
-import { Automation, AutomationType } from '@coderline/alphatab/model/Automation';
+import { Automation, AutomationType, PrintedTempo } from '@coderline/alphatab/model/Automation';
 import { Bar, BarLineStyle, SustainPedalMarkerType, SustainPedalMarker } from '@coderline/alphatab/model/Bar';
 import { Beat, BeatBeamingMode } from '@coderline/alphatab/model/Beat';
 import { BendPoint } from '@coderline/alphatab/model/BendPoint';
@@ -2096,14 +2096,7 @@ export class MusicXmlImporter extends ScoreImporter {
         };
 
         if (tempo > 0) {
-            const tempoAutomation = new Automation();
-            tempoAutomation.type = AutomationType.Tempo;
-            tempoAutomation.value = tempo;
-            tempoAutomation.ratioPosition = getRatioPosition();
-
-            if (!this._hasSameTempo(masterBar, tempoAutomation)) {
-                masterBar.tempoAutomations.push(tempoAutomation);
-            }
+            this._getOrCreateTempoAutomation(masterBar, getRatioPosition(), tempo).value = tempo;
         }
 
         let previousWords: string = '';
@@ -2238,16 +2231,22 @@ export class MusicXmlImporter extends ScoreImporter {
     }
     private _parseMetronome(element: XmlNode, masterBar: MasterBar, ratioPosition: number) {
         let unit: Duration | null = null;
-        let perMinute: number = -1;
+        let dots: number = 0;
+        let isTied: boolean = false;
+        let perMinuteText: string = '';
         for (const c of element.childElements()) {
             switch (c.localName) {
                 case 'beat-unit':
                     unit = this._parseBeatDuration(c);
                     break;
-                //  case 'beat-unit-dot' not supported
-                //  case 'beat-unit-tied' not supported
+                case 'beat-unit-dot':
+                    dots++;
+                    break;
+                case 'beat-unit-tied':
+                    isTied = true;
+                    break;
                 case 'per-minute':
-                    perMinute = Number.parseFloat(c.innerText);
+                    perMinuteText = c.innerText;
                     break;
                 // case 'metronome-arrows': not supported
                 // case 'metronome-note': not supported
@@ -2255,25 +2254,66 @@ export class MusicXmlImporter extends ScoreImporter {
             }
         }
 
-        if (unit !== null && perMinute > 0) {
-            const tempoAutomation: Automation = new Automation();
-            tempoAutomation.type = AutomationType.Tempo;
-            tempoAutomation.value = perMinute * (unit / 4);
-            tempoAutomation.ratioPosition = ratioPosition;
+        const firstNumber = MusicXmlImporter._findFirstNumber(perMinuteText);
+        const perMinute = Number.parseFloat(firstNumber);
 
-            if (!this._hasSameTempo(masterBar, tempoAutomation)) {
-                masterBar.tempoAutomations.push(tempoAutomation);
+        // tied beat units and the ones without a glyph are not supported: better no mark than a wrong one
+        if (unit !== null && unit >= Duration.Whole && unit <= Duration.ThirtySecond && !isTied && perMinute > 0) {
+            let quartersPerMinute = (perMinute * 4) / unit;
+            let dotValue = quartersPerMinute;
+            for (let i = 0; i < dots; i++) {
+                dotValue /= 2;
+                quartersPerMinute += dotValue;
+            }
+
+            const tempoAutomation = this._getOrCreateTempoAutomation(masterBar, ratioPosition, quartersPerMinute);
+            // of several marks at one position the first one counts
+            if (!tempoAutomation.printedTempo) {
+                const printedTempo = new PrintedTempo();
+                printedTempo.beatUnit = unit;
+                printedTempo.beatUnitDots = dots;
+                printedTempo.text = firstNumber === perMinuteText ? perMinute.toString() : perMinuteText;
+                tempoAutomation.printedTempo = printedTempo;
             }
         }
     }
 
-    private _hasSameTempo(masterBar: MasterBar, tempoAutomation: Automation) {
+    /**
+     * Provides the one tempo of a position: a `<sound tempo>` sets how fast it plays, a printed mark what is drawn.
+     * They can stand in separate directions, in any order and in several parts.
+     */
+    private _getOrCreateTempoAutomation(masterBar: MasterBar, ratioPosition: number, tempo: number): Automation {
         for (const existing of masterBar.tempoAutomations) {
-            if (tempoAutomation.ratioPosition === existing.ratioPosition && tempoAutomation.value === existing.value) {
-                return true;
+            if (existing.ratioPosition === ratioPosition) {
+                return existing;
             }
         }
-        return false;
+
+        const tempoAutomation = new Automation();
+        tempoAutomation.type = AutomationType.Tempo;
+        tempoAutomation.value = tempo;
+        tempoAutomation.ratioPosition = ratioPosition;
+        masterBar.tempoAutomations.push(tempoAutomation);
+        return tempoAutomation;
+    }
+
+    /**
+     * Finds the first number in texts like "96", "c. 96", "96–104" or "60,5".
+     * @returns the number with a decimal point, empty if there is none.
+     */
+    private static _findFirstNumber(text: string): string {
+        let number = '';
+        for (let i = 0; i < text.length; i++) {
+            const c = text.charCodeAt(i);
+            if (c >= 0x30 && c <= 0x39 /* 0-9 */) {
+                number += text.charAt(i);
+            } else if ((c === 0x2c || c === 0x2e) /* , . */ && number !== '' && number.indexOf('.') === -1) {
+                number += '.';
+            } else if (number !== '') {
+                break;
+            }
+        }
+        return number;
     }
 
     private _parsePedal(element: XmlNode): SustainPedalMarker | null {

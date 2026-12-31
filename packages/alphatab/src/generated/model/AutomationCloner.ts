@@ -5,6 +5,7 @@
 // </auto-generated>
 import { Automation } from "@coderline/alphatab/model/Automation";
 import { SyncPointDataCloner } from "@coderline/alphatab/generated/model/SyncPointDataCloner";
+import { PrintedTempoCloner } from "@coderline/alphatab/generated/model/PrintedTempoCloner";
 /**
  * @internal
  */
@@ -18,6 +19,7 @@ export class AutomationCloner {
         clone.ratioPosition = original.ratioPosition;
         clone.text = original.text;
         clone.isVisible = original.isVisible;
+        clone.printedTempo = original.printedTempo ? PrintedTempoCloner.clone(original.printedTempo) : undefined;
         return clone;
     }
 }

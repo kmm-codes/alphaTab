@@ -1,3 +1,5 @@
+import { Duration } from '@coderline/alphatab/model/Duration';
+
 /**
  * This public enumeration lists all types of automations.
  * @public
@@ -75,6 +77,28 @@ export class SyncPointData {
 }
 
 /**
+ * Represents a tempo mark the way it is printed in the source, e.g. "half note = 60" or "quarter note = c. 96".
+ * @cloneable
+ * @json
+ * @json_strict
+ * @public
+ */
+export class PrintedTempo {
+    /**
+     * The note value the mark counts in (a whole to a 32nd note).
+     */
+    public beatUnit: Duration = Duration.Quarter;
+    /**
+     * The number of augmentation dots on the {@link beatUnit}.
+     */
+    public beatUnitDots: number = 0;
+    /**
+     * The text after the equals sign.
+     */
+    public text: string = '';
+}
+
+/**
  * Automations are used to change the behaviour of a song.
  * @cloneable
  * @json
@@ -117,6 +141,12 @@ export class Automation {
      * e.g. tempo changes shown in the score while volume changes are not).
      */
     public isVisible: boolean = true;
+
+    /**
+     * The tempo mark to show in the score for tempo changes. If missing, the {@link value} is shown.
+     * The {@link value} itself is always in quarter notes per minute.
+     */
+    public printedTempo: PrintedTempo | undefined;
 
     public static buildTempoAutomation(
         isLinear: boolean,
